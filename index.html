@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart QR Generator</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#667eea,#764ba2);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  background: #fff;
+  padding: 20px;
+  width: 100%;
+  max-width: 360px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+input, select, button {
+  width: 100%;
+  padding: 10px;
+  margin: 6px 0;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background: #667eea;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover { background: #5a67d8; }
+
+#qrBox {
+  margin-top: 15px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: 0.4s ease;
+}
+
+#qrBox.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.download {
+  display: none;
+  background: green;
+  margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h3>Smart QR Generator</h3>
+
+<select id="qrType">
+  <option value="text">Text / URL</option>
+  <option value="wifi">WiFi</option>
+  <option value="contact">Contact</option>
+</select>
+
+<input id="input1" placeholder="Enter text / SSID / Name">
+<input id="input2" placeholder="Password / Phone">
+<input id="input3" placeholder="Email (Contact only)">
+
+<label>Gradient Start</label>
+<input type="color" id="c1" value="#000000">
+<label>Gradient End</label>
+<input type="color" id="c2" value="#667eea">
+
+<button onclick="generateQR()">Generate</button>
+
+<div id="qrBox">
+  <div id="qrcode"></div>
+</div>
+
+<button class="download" id="downloadBtn" onclick="downloadQR()">Download</button>
+</div>
+
+<script>
+function generateQR(){
+  let type = qrType.value;
+  let a = input1.value;
+  let b = input2.value;
+  let c = input3.value;
+
+  let data = "";
+
+  if(type==="wifi"){
+    data = `WIFI:T:WPA;S:${a};P:${b};;`;
+  }
+  else if(type==="contact"){
+    data = `BEGIN:VCARD
+VERSION:3.0
+FN:${a}
+TEL:${b}
+EMAIL:${c}
+END:VCARD`;
+  }
+  else{
+    data = a;
+  }
+
+  qrcode.innerHTML="";
+  let qr = new QRCode(qrcode,{text:data,width:220,height:220});
+  setTimeout(applyGradient,50);
+
+  qrBox.classList.add("show");
+  downloadBtn.style.display="block";
+}
+
+function applyGradient(){
+  let canvas = document.querySelector("#qrcode canvas");
+  let ctx = canvas.getContext("2d");
+
+  let imgData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let g = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+  g.addColorStop(0,c1.value);
+  g.addColorStop(1,c2.value);
+
+  for(let i=0;i<imgData.data.length;i+=4){
+    if(imgData.data[i]<50){
+      let col = hexToRgb(g.addColorStop);
+    }
+  }
+  ctx.globalCompositeOperation="source-in";
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+function downloadQR(){
+  let canvas = document.querySelector("#qrcode canvas");
+  let link = document.createElement("a");
+  link.download="qr.png";
+  link.href=canvas.toDataURL();
+  link.click();
+}
+</script>
+
+</body>
+</html>
